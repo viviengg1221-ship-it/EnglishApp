@@ -1,0 +1,535 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(MyApp());
+
+class Question {
+  final int no;
+  final String word;
+  final String meaning;
+  final String sentence;
+  final String sentencemean;
+
+  Question({
+    required this.no,
+    required this.word,
+    required this.meaning,
+    required this.sentence,
+    required this.sentencemean,
+  });
+}
+
+// 単語リスト
+final List<Question> originalList = [
+  Question(no: 211, word: "pencil case", meaning: "筆箱",
+      sentence: "Your pencil case is on the desk.",
+      sentencemean: "あなたの筆箱は机の上にあります。"),
+  Question(no: 212, word: "pencil sharpener", meaning: "鉛筆削り",
+      sentence: "I use a pencil sharpener every day.",
+      sentencemean: "私は毎日鉛筆削りを使います。"),
+  Question(no: 213, word: "stapler", meaning: "ホチキス",
+      sentence: "This stapler is very useful.",
+      sentencemean: "このホチキスはとても便利です。"),
+  Question(no: 214, word: "dictionary", meaning: "辞書",
+      sentence: "She looks up words in her dictionary.",
+      sentencemean: "彼女は辞書で単語を調べます。"),
+  Question(no: 215, word: "blackboard", meaning: "黒板",
+      sentence: "The teacher writes on the blackboard.",
+      sentencemean: "先生は黒板に書きます。"),
+  Question(no: 216, word: "arts and crafts", meaning: "図工・美術",
+      sentence: "We have arts and crafts today.",
+      sentencemean: "今日は図工があります。"),
+  Question(no: 217, word: "paint", meaning: "絵の具",
+      sentence: "She is painting with paint.",
+      sentencemean: "彼女は絵の具で描いています。"),
+  Question(no: 218, word: "glue", meaning: "のり",
+      sentence: "Please use glue to stick the paper.",
+      sentencemean: "紙を貼るためにのりを使ってください。"),
+  Question(no: 219, word: "scissors", meaning: "はさみ",
+      sentence: "Be careful with the scissors.",
+      sentencemean: "はさみに気をつけてください。"),
+  Question(no: 220, word: "colored pencil", meaning: "色えんぴつ",
+      sentence: "He draws with a colored pencil.",
+      sentencemean: "彼は色えんぴつで描きます。"),
+
+  Question(no: 201, word: "school", meaning: "学校",
+      sentence:"I came to school early this morning.",
+      sentencemean:"今朝は早く学校に来ました。"),
+  Question(no: 202, word: "class", meaning: "授業・クラス",
+      sentence:"Today we have five classes.",
+      sentencemean:"今日は5時間授業があります。"),
+  Question(no: 203, word: "student", meaning: "生徒",
+      sentence:"We have 36 students in our class.",
+      sentencemean:"私たちのクラスには36人の生徒がいます。"),
+  Question(no: 204, word: "uniform", meaning: "制服",
+      sentence:"The new school uniform is cool.",
+      sentencemean:"その新しい制服はかっこいいです。"),
+  Question(no: 205, word: "classroom", meaning: "教室",
+      sentence:"That student was in the classroom just now.",
+      sentencemean:"その生徒はさっき教室にいました。"),
+  Question(no: 206, word: "announcement", meaning: "発表・お知らせ",
+      sentence:"The principal will make an announcement today.",
+      sentencemean:"校長先生が今日発表をします。"),
+  Question(no: 207, word: "mechanical pencil", meaning: "シャープペンシル",
+      sentence:"I bought a new mechanical pencil.",
+      sentencemean:"新しいシャープペンシルを買いました。"),
+  Question(no: 208, word: "ballpoint pen", meaning: "ボールペン",
+      sentence:"Can I use your ballpoint pen?",
+      sentencemean:"あなたのボールペンを使ってもいいですか。"),
+  Question(no: 209, word: "eraser", meaning: "消しゴム",
+      sentence:"Hey, you dropped your eraser.",
+      sentencemean:"ねえ、消しゴムを落としましたよ。"),
+  Question(no: 210, word: "pencil", meaning: "えんぴつ",
+      sentence:"You can use my pencil.",
+      sentencemean:"私のえんぴつを使っていいですよ。"),
+];
+
+// 復習バッファ
+List<Question> reviewFourBuffer = [];
+List<Question> reviewSpellBuffer = [];
+
+// 出題設定
+int selectedQuestionCount = 5;
+
+final sortedList = List<Question>.from(originalList)
+  ..sort((a, b) => a.no.compareTo(b.no));
+
+int selectedFrom = sortedList.first.no;
+int selectedTo = sortedList.last.no;
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: ThemeData.dark(),
+      home: StartPage(),
+    );
+  }
+}
+
+////////////////////////////////////////////////////////////
+/// 開始画面
+////////////////////////////////////////////////////////////
+
+class StartPage extends StatefulWidget {
+  @override
+  _StartPageState createState() => _StartPageState();
+}
+
+class _StartPageState extends State<StartPage> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+
+            Text("英単語クイズ", style: TextStyle(fontSize: 34)),
+            SizedBox(height: 20),
+
+            Text("出題数を選択"),
+            DropdownButton<int>(
+              value: selectedQuestionCount,
+              items: [5, 10, 20]
+                  .map((e) => DropdownMenuItem(
+                        value: e,
+                        child: Text("$e 問"),
+                      ))
+                  .toList(),
+              onChanged: (v) {
+                setState(() {
+                  selectedQuestionCount = v!;
+                });
+              },
+            ),
+
+            SizedBox(height: 20),
+
+            Text("出題範囲を選択"),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text("From"),
+                SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: selectedFrom,
+                  items: sortedList
+                      .map((q) => DropdownMenuItem(
+                            value: q.no,
+                            child: Text(q.no.toString()),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    setState(() {
+                      selectedFrom = v!;
+                    });
+                  },
+                ),
+                SizedBox(width: 16),
+                Text("To"),
+                SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: selectedTo,
+                  items: sortedList
+                      .map((q) => DropdownMenuItem(
+                            value: q.no,
+                            child: Text(q.no.toString()),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    setState(() {
+                      selectedTo = v!;
+                    });
+                  },
+                ),
+              ],
+            ),
+
+            SizedBox(height: 30),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => QuizPage(
+                            questionCount: selectedQuestionCount,
+                            fromNo: selectedFrom,
+                            toNo: selectedTo,
+                          )),
+                ).then((_) => setState(() {}));
+              },
+              child: Text("四択モード"),
+            ),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => SpellingPage(
+                            questionCount: selectedQuestionCount,
+                            fromNo: selectedFrom,
+                            toNo: selectedTo,
+                          )),
+                ).then((_) => setState(() {}));
+              },
+              child: Text("スペリングモード"),
+            ),
+
+            SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: reviewFourBuffer.isEmpty
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => QuizPage(
+                                  reviewList: reviewFourBuffer,
+                                  questionCount: selectedQuestionCount,
+                                  fromNo: selectedFrom,
+                                  toNo: selectedTo,
+                                )),
+                      ).then((_) => setState(() {}));
+                    },
+              child: Text("四択復習 (${reviewFourBuffer.length})"),
+            ),
+
+            ElevatedButton(
+              onPressed: reviewSpellBuffer.isEmpty
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => SpellingPage(
+                                  reviewList: reviewSpellBuffer,
+                                  questionCount: selectedQuestionCount,
+                                  fromNo: selectedFrom,
+                                  toNo: selectedTo,
+                                )),
+                      ).then((_) => setState(() {}));
+                    },
+              child: Text("スペリング復習 (${reviewSpellBuffer.length})"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+////////////////////////////////////////////////////////////
+/// 四択モード
+////////////////////////////////////////////////////////////
+
+class QuizPage extends StatefulWidget {
+  final List<Question>? reviewList;
+  final int questionCount;
+  final int fromNo;
+  final int toNo;
+
+  QuizPage({
+    this.reviewList,
+    required this.questionCount,
+    required this.fromNo,
+    required this.toNo,
+  });
+
+  @override
+  _QuizPageState createState() => _QuizPageState();
+}
+
+class _QuizPageState extends State<QuizPage> {
+  late List<Question> questionList;
+  int currentIndex = 0;
+  bool answered = false;
+  bool lastCorrect = false;
+  List<String> choices = [];
+
+  @override
+  void initState() {
+    super.initState();
+
+    List<Question> source = widget.reviewList ?? List.from(originalList);
+
+    source = source.where((q) {
+      return q.no >= widget.fromNo && q.no <= widget.toNo;
+    }).toList();
+
+    source.shuffle();
+
+    final maxCount = source.length < widget.questionCount
+        ? source.length
+        : widget.questionCount;
+
+    questionList = source.take(maxCount).toList();
+
+    generateChoices();
+  }
+
+  void generateChoices() {
+    final current = questionList[currentIndex];
+
+    List<String> pool = originalList
+        .where((q) => q.word != current.word)
+        .map((q) => q.meaning)
+        .toList();
+    pool.shuffle();
+
+    List<String> wrong =
+        pool.length >= 3 ? pool.take(3).toList() : pool;
+
+    choices = [...wrong, current.meaning];
+    choices.shuffle();
+  }
+
+  void checkAnswer(String selected) {
+    if (answered) return;
+
+    final correct = questionList[currentIndex].meaning;
+    lastCorrect = selected == correct;
+
+    setState(() {
+      answered = true;
+
+      if (!lastCorrect) {
+        final q = questionList[currentIndex];
+        if (!reviewFourBuffer.contains(q)) reviewFourBuffer.add(q);
+        if (!reviewSpellBuffer.contains(q)) reviewSpellBuffer.add(q);
+      }
+    });
+
+    Future.delayed(Duration(seconds: 2), nextQuestion);
+  }
+
+  void nextQuestion() {
+    if (currentIndex < questionList.length - 1) {
+      setState(() {
+        currentIndex++;
+        answered = false;
+        generateChoices();
+      });
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = questionList[currentIndex];
+
+    return Scaffold(
+      appBar: AppBar(title: Text("四択モード")),
+      body: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text("${current.no} ${current.word}",
+                style: TextStyle(fontSize: 28)),
+            SizedBox(height: 8),
+            Text(current.sentence),
+            SizedBox(height: 20),
+            ...choices.map((c) {
+              bool correct = c == current.meaning;
+              return ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: answered
+                      ? (correct ? Colors.green : Colors.red)
+                      : null,
+                ),
+                onPressed: () => checkAnswer(c),
+                child: Text(c),
+              );
+            }),
+            if (answered)
+              Text(
+                lastCorrect ? "⭕ 正解！" : "❌ 不正解",
+                style: TextStyle(
+                    fontSize: 24,
+                    color: lastCorrect ? Colors.green : Colors.red),
+              ),
+            Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+////////////////////////////////////////////////////////////
+/// スペリングモード（Enter 判定 + 自動フォーカス）
+////////////////////////////////////////////////////////////
+
+class SpellingPage extends StatefulWidget {
+  final List<Question>? reviewList;
+  final int questionCount;
+  final int fromNo;
+  final int toNo;
+
+  SpellingPage({
+    this.reviewList,
+    required this.questionCount,
+    required this.fromNo,
+    required this.toNo,
+  });
+
+  @override
+  _SpellingPageState createState() => _SpellingPageState();
+}
+
+class _SpellingPageState extends State<SpellingPage> {
+  late List<Question> questionList;
+  int currentIndex = 0;
+  bool answered = false;
+  bool lastCorrect = false;
+
+  TextEditingController controller = TextEditingController();
+  FocusNode focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+
+    List<Question> source = widget.reviewList ?? List.from(originalList);
+
+    source = source.where((q) {
+      return q.no >= widget.fromNo && q.no <= widget.toNo;
+    }).toList();
+
+    source.shuffle();
+
+    final maxCount = source.length < widget.questionCount
+        ? source.length
+        : widget.questionCount;
+
+    questionList = source.take(maxCount).toList();
+
+    // 画面表示後にフォーカスを当てる
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      focusNode.requestFocus();
+    });
+  }
+
+  void checkAnswer(String input) {
+    if (answered) return;
+
+    String correct = questionList[currentIndex].word.toLowerCase();
+
+    lastCorrect = input == correct;
+
+    setState(() {
+      answered = true;
+
+      if (!lastCorrect) {
+        final q = questionList[currentIndex];
+        if (!reviewFourBuffer.contains(q)) reviewFourBuffer.add(q);
+        if (!reviewSpellBuffer.contains(q)) reviewSpellBuffer.add(q);
+      }
+    });
+
+    Future.delayed(Duration(seconds: 2), nextQuestion);
+  }
+
+  void nextQuestion() {
+    if (currentIndex < questionList.length - 1) {
+      setState(() {
+        currentIndex++;
+        controller.clear();
+        answered = false;
+        focusNode.requestFocus();
+      });
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = questionList[currentIndex];
+    String blankSentence = current.sentence
+        .replaceAll(RegExp(current.word, caseSensitive: false), "_______");
+
+    return Scaffold(
+      appBar: AppBar(title: Text("スペリングモード")),
+      body: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text("${current.no} ${current.meaning}",
+                style: TextStyle(fontSize: 26)),
+            SizedBox(height: 12),
+            Text(blankSentence),
+
+            TextField(
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: (v) {
+                if (v.trim().length ==
+                    questionList[currentIndex].word.length) {
+                  checkAnswer(v.trim().toLowerCase());
+                }
+              },
+              onSubmitted: (v) =>
+                  checkAnswer(v.trim().toLowerCase()), // ← Enter 判定
+              decoration: InputDecoration(hintText: "英単語入力"),
+            ),
+
+            if (answered)
+              Text(
+                lastCorrect ? "⭕ 正解！" : "❌ 不正解",
+                style: TextStyle(
+                    fontSize: 24,
+                    color: lastCorrect ? Colors.green : Colors.red),
+              ),
+
+            Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
